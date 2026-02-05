@@ -2,6 +2,8 @@ package com.contact.calculator.model.domain;
 
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -10,8 +12,8 @@ public class PaymentResult {
 
 	private int paymentPeriods;
 
-	private double monthlyPayments;
+	private BigDecimal monthlyPayments;
 
-	private double total;
+	private BigDecimal total;
 
 }

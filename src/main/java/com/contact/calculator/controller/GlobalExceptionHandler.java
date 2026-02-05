@@ -1,9 +1,8 @@
 package com.contact.calculator.controller;
 
+import com.contact.calculator.exception.EmailAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -49,10 +48,22 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<String> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
 		log.warn("Type mismatch error occurred", ex);
-		assert ex.getRequiredType() != null;
-		String error = String.format("Parameter '%s' should be of type %s", ex.getName(),
-				ex.getRequiredType().getSimpleName());
+		Class<?> requiredType = ex.getRequiredType();
+		String typeName = requiredType != null ? requiredType.getSimpleName() : "unknown";
+		String error = String.format("Parameter '%s' should be of type %s", ex.getName(), typeName);
 		return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+	}
+
+	@ExceptionHandler(EmailAlreadyExistsException.class)
+	public ResponseEntity<String> handleEmailAlreadyExists(EmailAlreadyExistsException ex) {
+		log.warn("Registration failed - email already exists: {}", ex.getMessage());
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+	}
+
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<String> handleIllegalArgument(IllegalArgumentException ex) {
+		log.warn("Invalid argument: {}", ex.getMessage());
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
 	}
 
 	@ExceptionHandler(UsernameNotFoundException.class)

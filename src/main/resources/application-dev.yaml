@@ -1,0 +1,13 @@
+spring:
+  h2:
+    console:
+      enabled: true
+
+app:
+  security:
+    h2-console-enabled: true
+
+logging:
+  level:
+    com.contact.calculator: DEBUG
+    org.springframework.security: DEBUG
