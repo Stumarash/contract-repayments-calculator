@@ -4,11 +4,11 @@ spring:
   datasource:
     url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     username: sa
-    password: 
+    password:
     driver-class-name: org.h2.Driver
   h2:
     console:
-      enabled: true
+      enabled: false
       path: /h2-console
   jpa:
     hibernate:
@@ -50,3 +50,11 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
   packages-to-scan: com.contact.calculator.controller
+
+# Application-specific configuration
+app:
+  security:
+    h2-console-enabled: false
+  calculator:
+    interest-rate: 6.5
+    payment-periods: 12,24,36

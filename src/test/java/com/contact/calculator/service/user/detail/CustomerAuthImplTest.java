@@ -12,8 +12,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
-import java.util.Arrays;
 import java.util.Collections;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -28,25 +28,33 @@ class CustomerAuthImplTest {
 	private CustomerAuthImpl customerAuth;
 
 	@Test
-	void loadUserByUsername() {
-
-		when(customerDetailsRepository.findByEmail(any())).thenReturn(CustomerDetailsEntity.builder()
+	void loadUserByUsername_ValidUser_ReturnsUserDetails() {
+		CustomerDetailsEntity entity = CustomerDetailsEntity.builder()
 			.name("name")
 			.surname("surname")
 			.email("email@gmail.com")
 			.password("password")
 			.roles(Collections.singletonList(RoleEntity.builder().name("USER").build()))
-			.build());
+			.build();
+
+		when(customerDetailsRepository.findByEmail(any())).thenReturn(Optional.of(entity));
 
 		UserDetails userDetails = customerAuth.loadUserByUsername("email@gmail.com");
+
 		Assertions.assertNotNull(userDetails);
+		Assertions.assertEquals("email@gmail.com", userDetails.getUsername());
+		Assertions.assertEquals("password", userDetails.getPassword());
+		Assertions.assertEquals(1, userDetails.getAuthorities().size());
 	}
 
 	@Test
-	void testInvalidUsername() {
-		UsernameNotFoundException usernameNotFoundException = Assertions.assertThrows(UsernameNotFoundException.class,
+	void loadUserByUsername_InvalidUser_ThrowsException() {
+		when(customerDetailsRepository.findByEmail(any())).thenReturn(Optional.empty());
+
+		UsernameNotFoundException exception = Assertions.assertThrows(UsernameNotFoundException.class,
 				() -> customerAuth.loadUserByUsername("email@gmail.com"));
-		Assertions.assertEquals("Invalid email/username or password", usernameNotFoundException.getMessage());
+
+		Assertions.assertEquals("Invalid email/username or password", exception.getMessage());
 	}
 
 }

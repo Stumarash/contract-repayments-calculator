@@ -14,17 +14,18 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
-@Entity(name = "user-details")
+@ToString(callSuper = true, exclude = "password")
+@Entity
+@Table(name = "user_details")
 public class CustomerDetailsEntity extends AbstractBaseEntity implements Serializable {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@Column
+	@Column(length = 100)
 	private String name;
 
-	@Column
+	@Column(length = 100)
 	private String surname;
 
 	@Column(nullable = false)
@@ -33,7 +34,7 @@ public class CustomerDetailsEntity extends AbstractBaseEntity implements Seriali
 	@Column(nullable = false, unique = true)
 	private String email;
 
-	@ManyToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL)
+	@ManyToMany(fetch = FetchType.EAGER, cascade = { CascadeType.PERSIST, CascadeType.MERGE })
 	@JoinTable(name = "user_roles", joinColumns = { @JoinColumn(name = "user_id", referencedColumnName = "id") },
 			inverseJoinColumns = { @JoinColumn(name = "role_id", referencedColumnName = "id") })
 	@Builder.Default

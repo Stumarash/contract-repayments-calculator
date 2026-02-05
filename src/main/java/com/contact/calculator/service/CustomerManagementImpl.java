@@ -1,5 +1,6 @@
 package com.contact.calculator.service;
 
+import com.contact.calculator.exception.EmailAlreadyExistsException;
 import com.contact.calculator.model.domain.CustomerDetails;
 import com.contact.calculator.model.entities.CustomerDetailsEntity;
 import com.contact.calculator.model.entities.RoleEntity;
@@ -8,11 +9,13 @@ import com.contact.calculator.repository.CustomerDetailsRepository;
 import com.contact.calculator.repository.RoleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
-import java.util.Objects;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -28,35 +31,39 @@ public class CustomerManagementImpl implements CustomerManagement {
 	private final RoleRepository roleRepository;
 
 	@Override
+	@Transactional
 	public void registerUser(CustomerDetails customerDetails) {
-		log.info("registering customer {} on the system", customerDetails);
+		log.info("Registering customer with email: {}", customerDetails.getEmail());
+
+		if (customerDetailsRepository.findByEmail(customerDetails.getEmail()).isPresent()) {
+			throw new EmailAlreadyExistsException("Email already registered: " + customerDetails.getEmail());
+		}
+
 		var customerDetailsEntity = userDetailsMapper.map(customerDetails);
 		customerDetailsEntity.setPassword(passwordEncoder.encode(customerDetails.getPassword()));
-		RoleEntity roleEntity = roleRepository.findByName("USER");
-
-		if (Objects.isNull(roleEntity)) {
-			roleEntity = checkRoleExists();
-		}
+		RoleEntity roleEntity = roleRepository.findByName("USER")
+			.orElseGet(this::createDefaultUserRole);
 
 		customerDetailsEntity.setRoles(Collections.singletonList(roleEntity));
 
-		customerDetailsRepository.save(customerDetailsEntity);
-
-		log.info("customer registered");
+		try {
+			customerDetailsRepository.save(customerDetailsEntity);
+			log.info("Customer registered successfully with email: {}", customerDetails.getEmail());
+		}
+		catch (DataIntegrityViolationException e) {
+			log.warn("Failed to register customer - email already exists: {}", customerDetails.getEmail());
+			throw new EmailAlreadyExistsException("Email already registered: " + customerDetails.getEmail());
+		}
 	}
 
 	@Override
-	public CustomerDetails getCustomerDetails(String username) {
-		log.info("retrieve existing customer {} on the system", username);
-		CustomerDetailsEntity customerDetailsEntity = customerDetailsRepository.findByEmail(username);
-		if (Objects.isNull(customerDetailsEntity)) {
-			return CustomerDetails.builder().build();
-		}
-
-		return userDetailsMapper.map(customerDetailsEntity);
+	@Transactional(readOnly = true)
+	public Optional<CustomerDetails> getCustomerDetails(String username) {
+		log.debug("Retrieving customer details for: {}", username);
+		return customerDetailsRepository.findByEmail(username).map(userDetailsMapper::map);
 	}
 
-	private RoleEntity checkRoleExists() {
+	private RoleEntity createDefaultUserRole() {
 		RoleEntity role = new RoleEntity();
 		role.setName("USER");
 		return roleRepository.save(role);
